@@ -1,0 +1,91 @@
+<!--
+  Browse / search results page.
+  Uses Angular's built-in control flow (@if / @for / @switch) — the modern
+  replacement for *ngIf / *ngFor from the Angular 13 version.
+-->
+
+<!-- Toolbar: heading + sort control -->
+<div class="flex flex-wrap items-end justify-between gap-4 pt-8 pb-6">
+  <div>
+    <p class="font-display text-xs tracking-[0.3em] text-neon">// BROWSE</p>
+    <h1 class="mt-1 font-display text-2xl font-bold text-ink sm:text-3xl">{{ heading() }}</h1>
+  </div>
+
+  <label class="flex items-center gap-2 text-sm text-muted">
+    Sort by
+    <select
+      [ngModel]="sort()"
+      (ngModelChange)="sort.set($event); onSortChange()"
+      class="hud-panel border border-line bg-surface-2 px-3 py-2 text-sm text-ink focus:border-neon"
+    >
+      @for (option of sortOptions; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+@switch (status()) {
+  <!-- ── Loading: shimmering skeleton grid (SSR paints this instantly) ── -->
+  @case ('loading') {
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-hidden="true">
+      @for (s of skeletons; track s) {
+        <div class="hud-panel border border-line bg-surface">
+          <div class="skeleton aspect-video"></div>
+          <div class="space-y-3 p-4">
+            <div class="skeleton h-4 w-3/4 rounded"></div>
+            <div class="skeleton h-3 w-1/2 rounded"></div>
+          </div>
+        </div>
+      }
+    </div>
+    <p class="sr-only" role="status">Loading games…</p>
+  }
+
+  <!-- ── Error: message + retry ── -->
+  @case ('error') {
+    <div class="hud-panel mx-auto max-w-md border border-score-low/40 bg-surface p-8 text-center">
+      <p class="font-display text-lg font-semibold text-score-low">Connection lost</p>
+      <p class="mt-2 text-sm text-muted">
+        The games couldn't be loaded. Check your connection and try again.
+      </p>
+      <button
+        (click)="retry()"
+        class="hud-panel mt-5 bg-neon px-5 py-2 font-display text-sm font-semibold text-void hover:brightness-110"
+      >
+        Retry
+      </button>
+    </div>
+  }
+
+  <!-- ── Success: results grid, or an empty state ── -->
+  @case ('success') {
+    @if (games().length === 0) {
+      <div class="hud-panel mx-auto max-w-md border border-line bg-surface p-8 text-center">
+        <p class="font-display text-lg font-semibold text-ink">No games found</p>
+        <p class="mt-2 text-sm text-muted">
+          Nothing matched that search. Try a different title or check the spelling.
+        </p>
+      </div>
+    } @else {
+      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        @for (game of games(); track game.id) {
+          <app-game-card [game]="game" />
+        }
+      </div>
+
+      <!-- Pagination -->
+      @if (hasMore()) {
+        <div class="mt-10 text-center">
+          <button
+            (click)="loadMore()"
+            [disabled]="loadingMore()"
+            class="hud-panel border border-neon/50 bg-surface px-8 py-3 font-display text-sm font-semibold tracking-wide text-neon transition hover:bg-neon hover:text-void disabled:opacity-50"
+          >
+            {{ loadingMore() ? 'Loading…' : 'Load more games' }}
+          </button>
+        </div>
+      }
+    }
+  }
+}

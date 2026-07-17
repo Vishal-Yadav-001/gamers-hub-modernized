@@ -1,0 +1,203 @@
+<!--
+  Game details page: hero banner + About / Screenshots / Trailers tabs.
+  All three request states (loading / error / success) are handled so the
+  page never renders blank or throws on missing data — the Angular 13
+  version crashed here until the API response arrived.
+-->
+@switch (status()) {
+  <!-- ── Loading skeleton mirrors the final layout to avoid layout shift ── -->
+  @case ('loading') {
+    <div class="pt-8" aria-hidden="true">
+      <div class="skeleton hud-panel h-64 w-full sm:h-96"></div>
+      <div class="mx-auto mt-6 max-w-3xl space-y-4">
+        <div class="skeleton h-8 w-2/3 rounded"></div>
+        <div class="skeleton h-4 w-1/3 rounded"></div>
+        <div class="skeleton h-40 w-full rounded"></div>
+      </div>
+    </div>
+    <p class="sr-only" role="status">Loading game details…</p>
+  }
+
+  <!-- ── Error state with retry ── -->
+  @case ('error') {
+    <div class="hud-panel mx-auto mt-16 max-w-md border border-score-low/40 bg-surface p-8 text-center">
+      <p class="font-display text-lg font-semibold text-score-low">Game not found</p>
+      <p class="mt-2 text-sm text-muted">
+        These details couldn't be loaded. The game may not exist, or the connection failed.
+      </p>
+      <button
+        (click)="retry()"
+        class="hud-panel mt-5 bg-neon px-5 py-2 font-display text-sm font-semibold text-void hover:brightness-110"
+      >
+        Retry
+      </button>
+    </div>
+  }
+
+  @case ('success') {
+    @if (game(); as g) {
+      <!-- ── Hero banner ── -->
+      <section class="hud-panel relative mt-8 overflow-hidden border border-line bg-surface">
+        @if (g.background_image) {
+          <img
+            [src]="g.background_image"
+            [alt]="g.name + ' artwork'"
+            class="absolute inset-0 h-full w-full object-cover opacity-35"
+          />
+        }
+        <!-- Gradient scrim keeps text readable over any artwork -->
+        <div class="absolute inset-0 bg-gradient-to-t from-void via-void/60 to-transparent"></div>
+
+        <div class="relative flex min-h-64 flex-col justify-end gap-3 p-6 sm:min-h-96 sm:p-10">
+          <p class="font-display text-xs tracking-[0.3em] text-neon">
+            @for (genre of g.genres; track genre.id; let last = $last) {
+              {{ genre.name }}@if (!last) {<span> / </span>}
+            }
+          </p>
+          <h1 class="max-w-3xl font-display text-3xl font-bold text-ink sm:text-5xl">{{ g.name }}</h1>
+
+          <div class="mt-1 flex flex-wrap items-center gap-x-6 gap-y-3">
+            @if (g.released) {
+              <p class="text-sm text-muted">Released {{ g.released | date: 'longDate' }}</p>
+            }
+            <app-platform-icons [platforms]="g.parent_platforms" />
+            <span class="flex items-center gap-2">
+              <app-score-badge [score]="g.metacritic" />
+              @if (g.metacritic_url) {
+                <a class="text-xs text-muted underline hover:text-neon" [href]="g.metacritic_url" target="_blank" rel="noopener">
+                  Metacritic
+                </a>
+              }
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Tabs (custom, replaces Angular Material) ── -->
+      <div class="mx-auto mt-8 max-w-4xl">
+        <div role="tablist" aria-label="Game information" class="flex gap-1 border-b border-line">
+          <button role="tab" [attr.aria-selected]="activeTab() === 'about'"
+            (click)="selectTab('about')"
+            class="px-4 py-2.5 font-display text-sm font-semibold tracking-wide transition"
+            [class.text-neon]="activeTab() === 'about'"
+            [class.border-b-2]="activeTab() === 'about'"
+            [class.border-neon]="activeTab() === 'about'"
+            [class.text-muted]="activeTab() !== 'about'">
+            About
+          </button>
+
+          @if (g.screenshots?.length) {
+            <button role="tab" [attr.aria-selected]="activeTab() === 'screenshots'"
+              (click)="selectTab('screenshots')"
+              class="px-4 py-2.5 font-display text-sm font-semibold tracking-wide transition"
+              [class.text-neon]="activeTab() === 'screenshots'"
+              [class.border-b-2]="activeTab() === 'screenshots'"
+              [class.border-neon]="activeTab() === 'screenshots'"
+              [class.text-muted]="activeTab() !== 'screenshots'">
+              Screenshots ({{ g.screenshots?.length }})
+            </button>
+          }
+
+          @if (g.trailers?.length) {
+            <button role="tab" [attr.aria-selected]="activeTab() === 'trailers'"
+              (click)="selectTab('trailers')"
+              class="px-4 py-2.5 font-display text-sm font-semibold tracking-wide transition"
+              [class.text-neon]="activeTab() === 'trailers'"
+              [class.border-b-2]="activeTab() === 'trailers'"
+              [class.border-neon]="activeTab() === 'trailers'"
+              [class.text-muted]="activeTab() !== 'trailers'">
+              Trailers ({{ g.trailers?.length }})
+            </button>
+          }
+        </div>
+
+        <div class="py-6">
+          @switch (activeTab()) {
+            <!-- About -->
+            @case ('about') {
+              <dl class="mb-6 grid gap-4 text-sm sm:grid-cols-2">
+                @if (g.parent_platforms.length) {
+                  <div class="hud-panel border border-line bg-surface p-4">
+                    <dt class="font-display text-xs tracking-widest text-muted">PLATFORMS</dt>
+                    <dd class="mt-1 text-ink">
+                      @for (p of g.parent_platforms; track p.platform.id; let last = $last) {
+                        {{ p.platform.name }}@if (!last) {, }
+                      }
+                    </dd>
+                  </div>
+                }
+                @if (g.publishers?.length) {
+                  <div class="hud-panel border border-line bg-surface p-4">
+                    <dt class="font-display text-xs tracking-widest text-muted">PUBLISHERS</dt>
+                    <dd class="mt-1 text-ink">
+                      @for (pub of g.publishers; track pub.id; let last = $last) {
+                        {{ pub.name }}@if (!last) {, }
+                      }
+                    </dd>
+                  </div>
+                }
+                @if (g.website) {
+                  <div class="hud-panel border border-line bg-surface p-4">
+                    <dt class="font-display text-xs tracking-widest text-muted">WEBSITE</dt>
+                    <dd class="mt-1 truncate">
+                      <a class="text-neon hover:underline" [href]="g.website" target="_blank" rel="noopener">{{ g.website }}</a>
+                    </dd>
+                  </div>
+                }
+                <!-- Community votes (replaces Material icons with inline SVG) -->
+                <div class="hud-panel border border-line bg-surface p-4">
+                  <dt class="font-display text-xs tracking-widest text-muted">COMMUNITY</dt>
+                  <dd class="mt-1 flex items-center gap-5 text-ink">
+                    <span class="flex items-center gap-1.5" title="Rated exceptional">
+                      <svg class="h-4 w-4 text-score-high" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 21h4V9H2v12zM23 10c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
+                      {{ votesUp() }}
+                    </span>
+                    <span class="flex items-center gap-1.5" title="Rated skip">
+                      <svg class="h-4 w-4 text-score-low" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 3h-4v12h4V3zM1 14c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2z"/></svg>
+                      {{ votesDown() }}
+                    </span>
+                  </dd>
+                </div>
+              </dl>
+
+              @if (descriptionHtml()) {
+                <div class="game-description-html text-sm" [innerHTML]="descriptionHtml()"></div>
+              }
+            }
+
+            <!-- Screenshots -->
+            @case ('screenshots') {
+              <div class="grid gap-4 sm:grid-cols-2">
+                @for (shot of g.screenshots; track shot.id) {
+                  <img
+                    class="hud-panel w-full border border-line"
+                    [src]="shot.image"
+                    [alt]="g.name + ' screenshot'"
+                    loading="lazy"
+                  />
+                }
+              </div>
+            }
+
+            <!-- Trailers -->
+            @case ('trailers') {
+              <div class="grid gap-6">
+                @for (trailer of g.trailers; track trailer.id) {
+                  <video
+                    class="hud-panel w-full border border-line"
+                    controls
+                    preload="none"
+                    [poster]="trailer.preview"
+                  >
+                    <source [src]="trailer.data.max" type="video/mp4" />
+                    Your browser does not support the video tag.
+                  </video>
+                }
+              </div>
+            }
+          }
+        </div>
+      </div>
+    }
+  }
+}

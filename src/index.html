@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Default title/description; each route overrides these at runtime
+       (and during SSR) via Angular's Title + Meta services. -->
+  <title>GamersHub — Discover 500,000+ Video Games</title>
+  <meta name="description" content="Browse, search and explore 500,000+ video games. Ratings, screenshots, trailers, platforms and release info — powered by the RAWG database.">
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07090f">
+
+  <!-- Open Graph / Twitter cards so shared links render rich previews -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GamersHub">
+  <meta property="og:title" content="GamersHub — Discover 500,000+ Video Games">
+  <meta property="og:description" content="Browse, search and explore video games: ratings, screenshots, trailers and more.">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+
+  <!-- Fonts: Chakra Petch (display, gaming/technical voice) + Inter (body).
+       Preconnects cut the font request latency. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Preconnect to the games API + its image CDN for faster first data/paint -->
+  <link rel="preconnect" href="https://api.rawg.io">
+  <link rel="preconnect" href="https://media.rawg.io">
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>
